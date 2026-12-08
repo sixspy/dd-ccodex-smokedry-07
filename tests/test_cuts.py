@@ -77,7 +77,6 @@ def test_cuts_stay_pending(authed):
                 "pieces": 2,
             },
         ),
-        ("/api/smoke/contention/trial-sale-mark", {"run_code": "R-2402"}),
         ("/api/smoke/contention/second-smoke", {"run_code": "R-2398"}),
         ("/api/smoke/choices/mis-hang", {"run_code": "R-2401", "choice": "整杆回退", "rod_no": "R2C1"}),
         ("/api/smoke/choices/density-band", {"run_code": "R-2401", "choice": "单杆摘除", "rod_no": "R1C1"}),
@@ -101,15 +100,14 @@ def test_cuts_stay_pending(authed):
     assert "半开" in texts[3]
     assert "断点" in texts[4]
     assert "坯-A" in texts[5]
-    assert "试熏" in texts[6]
-    assert "未满点" in texts[7] or "静置" in texts[7]
-    assert "坯-C" in texts[8]
-    assert "越带" in texts[9]
-    assert "没回" in texts[10]
-    assert "来自XH-2" in texts[11]
-    assert "占用" in texts[12]
-    assert "同笔" in texts[13]
-    assert "清灰未完成" in texts[14]
+    assert "未满点" in texts[6] or "静置" in texts[6]
+    assert "坯-C" in texts[7]
+    assert "越带" in texts[8]
+    assert "没回" in texts[9]
+    assert "来自XH-2" in texts[10]
+    assert "占用" in texts[11]
+    assert "同笔" in texts[12]
+    assert "清灰未完成" in texts[13]
     assert _snapshot() == before
 
 

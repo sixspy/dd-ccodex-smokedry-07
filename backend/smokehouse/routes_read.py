@@ -8,6 +8,7 @@ from backend.smokehouse.curves import series
 from backend.smokehouse.db import session
 from backend.smokehouse.flavor_qc import list_draws
 from backend.smokehouse.hang_rods import grid
+from backend.smokehouse.library import library
 from backend.smokehouse.lookup import Missing
 from backend.smokehouse.mutex import slots_for_room
 from backend.smokehouse.rooms import get_run, list_runs
@@ -89,3 +90,8 @@ def dehumidifier(room_code: str, _user: dict = Depends(user_dep)):
 @router.get("/shadow-isolates")
 def shadow_isolates(run_code: str | None = None, _user: dict = Depends(user_dep)):
     return _read(list_isolates, run_code)
+
+
+@router.get("/library")
+def library_page(_user: dict = Depends(user_dep)):
+    return _read(library)

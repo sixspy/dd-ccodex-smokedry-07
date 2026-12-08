@@ -10,7 +10,7 @@
 | 4 | 出烟阀半开禁写风味抽检合格戳 | `backend/smokehouse/gates/vent_half.py` | POST `/api/smoke/gates/vent/flavor-pass-stamp` |
 | 5 | 曲线断点禁用班末均值填平入库 | `backend/smokehouse/curveshift/gap_fill.py` | POST `/api/smoke/curveshift/gap-fill/shift-mean` |
 | 6 | 同挂杆号双路抢挂生坯 | `backend/smokehouse/contention/dual_hang.py` | POST `/api/smoke/contention/dual-hang` |
-| 7 | 试熏批被库页标成可售成品 | `backend/smokehouse/contention/trial_sale.py` | POST `/api/smoke/contention/trial-sale-mark` |
+| 7 | 试熏批被库页标成可售成品 | `backend/smokehouse/contention/trial_sale.py` | POST `/api/smoke/contention/trial-sale-mark`（已接通） |
 | 8 | 冷藏静置未满点禁开第二段熏程 | `backend/smokehouse/contention/chill_hold.py` | POST `/api/smoke/contention/second-smoke` |
 | 9 | 错挂生坯须整杆回退或影子隔离择一 | `backend/smokehouse/choices/mis_hang.py` | POST `/api/smoke/choices/mis-hang` |
 | 10 | 烟密度越带须整房停熏或单杆摘除择一 | `backend/smokehouse/choices/density_band.py` | POST `/api/smoke/choices/density-band` |
@@ -21,3 +21,10 @@
 | 15 | 清灰未完成禁开下一房次 | `backend/smokehouse/weigh/ash_clearance.py` | POST `/api/smoke/weigh/ash-next-run` |
 
 满点与否按该房次曲线末点对照静置截止，不看服务器墙上的时钟。择一的两条分别是：错挂用「整杆回退」或「影子隔离」；越带用「整房停熏」或「单杆摘除」。两条都还不会落库。
+
+第 7 刀的可售落账口径（单选，两边不混用）：
+
+- 试熏批：整笔撤销，房次册 `sale_marked` 保持为空；可售意向先收进影子匣（`sale_intents`，状态「待升正」），落账单不写。
+- 非试熏：互斥牌（`sale_mutex`）、落账单（`sale_postings`，路线「整笔」）和 `sale_marked=1` 同事务整笔落成。
+- 试熏已解除且影子匣里有「待升正」意向：原子升正（路线「影子升正」），一张意向只升一次。
+- 同一房次只许一笔落账；对账的可售成品数只算 `sale_marked=1 AND trial_only=0`。并发双请求脚本 `mark_sm_f07_sale.py`。

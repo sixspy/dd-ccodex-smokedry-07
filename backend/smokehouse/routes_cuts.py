@@ -1,4 +1,4 @@
-"""十五个切口的写入口。它们都返回 pending，不改库。"""
+"""十五个切口的写入口。第 7 刀已接通（可售落账），其余仍返回 pending，不改库。"""
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel

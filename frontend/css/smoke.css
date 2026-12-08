@@ -380,3 +380,35 @@ button, input { font: inherit; color: inherit; }
   .chart-panel { margin: 0 16px; }
   .slip { width: 100%; }
 }
+
+/* 库页：可售成品台账，行内摊开试销切口、房次册、影子匣、互斥牌 */
+.library-page { padding: 12px 28px 0; }
+.library-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.library-head strong { font-size: 20px; letter-spacing: 0.06em; }
+.library-head span { margin-left: 10px; color: var(--gold); }
+.library-rows { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; }
+.library-row {
+  background: #3c2c22;
+  border-left: 4px solid var(--gold);
+  padding: 12px 16px 16px;
+  box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.35);
+}
+.library-row.trial { border-left-color: #b4552f; }
+.library-row.sellable { border-left-color: #2f7d4f; }
+.row-code { margin: 0; letter-spacing: 0.08em; }
+.row-room, .row-state { margin: 4px 0; color: var(--gold); }
+.row-trail { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 10px 0 12px; }
+.row-trail div { display: flex; gap: 6px; }
+.row-trail dt { color: rgba(255, 255, 255, 0.55); }
+.row-trail dt::after { content: "："; }
+.row-trail dd { margin: 0; }
+@media (max-width: 720px) {
+  .library-page { padding: 12px 16px 0; }
+}

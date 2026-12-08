@@ -62,3 +62,53 @@ def isolate_count(conn, run_code: str) -> int:
 def wet_on_mismatches(conn, run_code: str) -> float:
     _run, found = mismatches(conn, run_code)
     return round(sum(float(item["wet_kg"] or 0) for item in found), 3)
+
+
+# --- 可售意向的影子匣 -------------------------------------------------------
+# 试熏未解除前，可售意向先收在这里，房次册的 sale_marked 仍空。
+# 升正由 trial_sale 在解除试熏后原子完成，一张意向只升一次。
+
+INTENT_HELD = "待升正"
+INTENT_PROMOTED = "已升正"
+
+
+def intent_for(conn, run_code: str) -> dict | None:
+    row = conn.execute(
+        "SELECT run_code, state, reason, created_at, updated_at FROM sale_intents WHERE run_code = ?",
+        (run_code,),
+    ).fetchone()
+    return None if row is None else dict(row)
+
+
+def hold_intent(conn, run_code: str, reason: str) -> dict:
+    """收一张待升正意向。已有意向则原样返回，不重复收。
+
+    两路并发都来收时，靠主键的唯一性收成同一张意向，不抛约束错误。
+    """
+    from backend.smokehouse.clock import now_text
+
+    moment = now_text()
+    conn.execute(
+        """
+        INSERT INTO sale_intents (run_code, state, reason, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(run_code) DO NOTHING
+        """,
+        (run_code, INTENT_HELD, reason, moment, moment),
+    )
+    found = intent_for(conn, run_code)
+    if found is None:
+        raise RuntimeError(f"影子匣没能收下房次{run_code}的可售意向")
+    return found
+
+
+def promote_intent(conn, run_code: str) -> bool:
+    """把待升正意向翻成已升正。没持有待升正意向时不写，返回 False。"""
+    from backend.smokehouse.clock import now_text
+
+    cursor = conn.execute(
+        "UPDATE sale_intents SET state = ?, updated_at = ? "
+        "WHERE run_code = ? AND state = ?",
+        (INTENT_PROMOTED, now_text(), run_code, INTENT_HELD),
+    )
+    return cursor.rowcount == 1

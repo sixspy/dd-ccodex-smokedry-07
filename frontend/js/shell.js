@@ -5,6 +5,7 @@ import { LoginPanel } from "./login_view.js";
 import { CurveDesk } from "./curve_desk.js";
 import { RodHeat } from "./rod_heat.js";
 import { FlavorBoard } from "./flavor_board.js";
+import { LibraryPage } from "./library_page.js";
 
 const { createApp } = window.Vue;
 
@@ -15,12 +16,12 @@ if (!window.Vue) {
   document.getElementById("app").textContent = "页面没能载入界面库";
 } else {
   createApp({
-    components: { LoginPanel, CurveDesk, RodHeat, FlavorBoard },
+    components: { LoginPanel, LibraryPage, FlavorBoard, CurveDesk, RodHeat },
     data() {
       return {
         token: sessionStorage.getItem(TOKEN_KEY) || "",
         profile: JSON.parse(sessionStorage.getItem(PROFILE_KEY) || "null"),
-        view: "curve",
+        view: "library",
         runs: [],
         runCode: "",
         detail: null,
@@ -28,6 +29,7 @@ if (!window.Vue) {
         curves: null,
         flavor: null,
         shadow: [],
+        library: null,
         cutList: [],
         rodNo: "",
         error: "",
@@ -38,9 +40,10 @@ if (!window.Vue) {
     computed: {
       views() {
         return [
+          { id: "library", label: "库页" },
+          { id: "flavor", label: "风味抽检" },
           { id: "curve", label: "房次曲线台" },
           { id: "rods", label: "挂杆热力" },
-          { id: "flavor", label: "风味抽检" },
         ];
       },
     },
@@ -83,12 +86,14 @@ if (!window.Vue) {
         this.loading = true;
         this.error = "";
         try {
-          const [runs, book] = await Promise.all([
+          const [runs, book, library] = await Promise.all([
             request("/api/smoke/kiln-runs", { token: this.token }),
             request("/api/smoke/cuts", { token: this.token }),
+            request("/api/smoke/library", { token: this.token }),
           ]);
           this.runs = runs;
           this.cutList = book.cuts;
+          this.library = library;
           if (!this.runCode && runs.length) {
             this.runCode = runs[0].run_code;
           }
@@ -131,9 +136,20 @@ if (!window.Vue) {
           }
         }
       },
+      async openRun(code) {
+        await this.loadRun(code);
+        this.view = "curve";
+      },
       pickRod(rodNo) {
         this.rodNo = rodNo;
         this.view = "rods";
+      },
+      async loadLibrary() {
+        try {
+          this.library = await request("/api/smoke/library", { token: this.token });
+        } catch (err) {
+          this.error = err.message;
+        }
       },
       async onCut(cut, extra) {
         const meta = this.cutList.find((item) => item.cut === cut);
@@ -146,6 +162,9 @@ if (!window.Vue) {
           const body = buildCutBody(cut, this, extra);
           const data = await request(meta.path, { method: "POST", body, token: this.token });
           this.pendingText = data.observation.text;
+          if (cut === 7) {
+            await Promise.all([this.loadLibrary(), this.loadRun(this.runCode)]);
+          }
         } catch (err) {
           this.error = err.message;
         }
@@ -205,8 +224,21 @@ if (!window.Vue) {
           </div>
           <p v-if="error" class="banner">{{ error }}</p>
           <p v-if="pendingText" class="pending-line">{{ pendingText }}</p>
+          <library-page
+            v-if="view === 'library'"
+            :library="library"
+            :detail="detail"
+            @cut="onCut"
+            @open="openRun"
+          />
+          <flavor-board
+            v-else-if="view === 'flavor'"
+            :flavor="flavor"
+            :detail="detail"
+            @cut="onCut"
+          />
           <curve-desk
-            v-if="view === 'curve'"
+            v-else-if="view === 'curve'"
             :detail="detail"
             :curves="curves"
             :rods="rods"
@@ -219,12 +251,6 @@ if (!window.Vue) {
             :rod-no="rodNo"
             :shadow="shadow"
             @pick="pickRod"
-            @cut="onCut"
-          />
-          <flavor-board
-            v-else
-            :flavor="flavor"
-            :detail="detail"
             @cut="onCut"
           />
         </template>
